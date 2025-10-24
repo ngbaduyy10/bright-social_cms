@@ -10,6 +10,11 @@ const sen = Sen({
 export const metadata: Metadata = {
   title: "Bright",
   description: "Bright Social CMS is a content management system for Bright Social",
+  icons: {
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({

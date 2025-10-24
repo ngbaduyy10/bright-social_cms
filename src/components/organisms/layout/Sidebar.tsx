@@ -31,7 +31,7 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
             </SheetHeader>
 
             <div className="flex flex-col items-start gap-1 p-3">
-              <SearchInput className="w-full px-1 mb-2" />
+              <SearchInput className="w-full mb-2" classNameInput="h-11" />
 
               {sidebarMenuItems.map((item) => {
                 const IconComponent = item.icon;
@@ -66,7 +66,7 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
         </div>
 
         <div className="flex flex-col items-start gap-1 p-3">
-          <SearchInput className="w-full px-1 mb-2" />
+          <SearchInput className="w-full mb-2" classNameInput="h-11" />
 
           {sidebarMenuItems.map((item) => {
             const IconComponent = item.icon;

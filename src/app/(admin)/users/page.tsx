@@ -40,7 +40,7 @@ export default function UserPage() {
       
       <div className="mt-6 flex flex-col gap-4">
         <SearchInput 
-          className="max-w-lg border border-border rounded-md" 
+          className="max-w-md border border-border rounded-md shadow-sm" 
           classNameInput="bg-white border border-border rounded-md" 
           onSubmit={(keyword) => handleFilter('keyword', keyword)}
         />
@@ -51,7 +51,7 @@ export default function UserPage() {
             <UserTable 
               users={data?.data || []} 
             />
-            {data?.data && data?.data.length > 0 && (
+            {data?.data && data?.data.length > 1 && (
               <div className="flex justify-end mt-2">
                 <Pagination 
                   totalPages={data?.meta?.totalPages || 0} 

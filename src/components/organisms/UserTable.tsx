@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Ban, Eye } from "lucide-react";
+import { Eye, UserRoundMinus } from "lucide-react";
 import dayjs from "dayjs";
 import { Checkbox } from "@/components/ui/checkbox";
 import UserAvatar from "../atoms/UserAvatar";
@@ -22,7 +22,7 @@ interface UserTableProps {
 
 export default function UserTable({ users }: UserTableProps) {
   return (
-    <div className="w-full max-w-full bg-white rounded-lg border border-gray-200 overflow-hidden">
+    <div className="w-full max-w-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
       <div className="overflow-x-auto main-scrollbar">
         <Table className="min-w-full">
           <TableHeader className="h-12">
@@ -109,7 +109,7 @@ export default function UserTable({ users }: UserTableProps) {
                       </CustomTooltip>
                       <CustomTooltip content="Ban">
                         <Button variant="outline" className="h-9 w-9 border-none bg-secondary text-primary hover:bg-secondary hover:text-primary cursor-pointer">
-                          <Ban className="h-4 w-4" />
+                          <UserRoundMinus className="h-4 w-4" />
                         </Button>
                       </CustomTooltip>
                     </div>
