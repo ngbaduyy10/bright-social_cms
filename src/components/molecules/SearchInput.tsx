@@ -16,11 +16,9 @@ interface SearchInputProps {
   classNameInput?: string;
   onSubmit?: (keyword: string) => void;
   onChange?: (keyword: string) => void;
-  clearKeyword?: boolean;
-  setClearKeyword?: (clear: boolean) => void;
 }
 
-export default function SearchInput({ className, classNameInput, onSubmit, onChange, clearKeyword, setClearKeyword }: SearchInputProps) {
+export default function SearchInput({ className, classNameInput, onSubmit, onChange }: SearchInputProps) {
   const form = useForm<SearchFormData>({
     defaultValues: {
       keyword: "",
@@ -28,13 +26,6 @@ export default function SearchInput({ className, classNameInput, onSubmit, onCha
   });
 
   const keyword = form.watch("keyword");
-
-  useEffect(() => {
-    if (clearKeyword) {
-      form.resetField("keyword");
-      setClearKeyword?.(false);
-    }
-  }, [form, clearKeyword, setClearKeyword]);
 
   useEffect(() => {
     onChange?.(keyword);

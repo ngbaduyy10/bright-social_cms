@@ -8,7 +8,7 @@ interface HeaderProps {
 
 export default function Header({ setSidebarOpen }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-10 flex-between bg-white px-4 py-3 border-b border-border shadow-sm h-[80px]">
+    <header className="sticky top-0 z-20 flex-between bg-white px-4 py-3 border-b border-border shadow-sm h-[80px]">
       <CommonButton 
         className="lg:hidden  cursor-pointer p-0 h-10 w-10" 
         onClick={() => setSidebarOpen(true)}

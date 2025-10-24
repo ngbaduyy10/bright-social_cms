@@ -12,7 +12,7 @@ interface SidebarProps {
   setSidebarOpen: (open: boolean) => void;
 }
 
-export default function AdminSidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
+export default function Sidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
 

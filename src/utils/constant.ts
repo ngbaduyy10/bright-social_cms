@@ -32,3 +32,6 @@ export const sidebarMenuItems = [
     icon: Megaphone,
   },
 ];
+
+export const userLimit = 10;
+export const postLimit = 10;
