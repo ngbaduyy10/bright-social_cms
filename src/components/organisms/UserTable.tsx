@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Edit, Ban } from "lucide-react";
+import { Ban, Eye } from "lucide-react";
 import dayjs from "dayjs";
 import { Checkbox } from "@/components/ui/checkbox";
 import UserAvatar from "../atoms/UserAvatar";
@@ -102,9 +102,9 @@ export default function UserTable({ users }: UserTableProps) {
                     style={{ boxShadow: "inset 1px 0 0 0 #e5e7eb" }}
                   >
                     <div className="flex-center gap-[6px]">
-                      <CustomTooltip content="Edit">
+                      <CustomTooltip content="View Details">
                         <Button variant="outline" className="h-9 w-9 border-none bg-primary text-white hover:bg-primary hover:text-white cursor-pointer">
-                          <Edit className="h-4 w-4" />
+                          <Eye className="h-4 w-4" />
                         </Button>
                       </CustomTooltip>
                       <CustomTooltip content="Ban">

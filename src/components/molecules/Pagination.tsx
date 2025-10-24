@@ -115,7 +115,7 @@ export default function Pagination({ totalPages, currentPage, onPageChange }: Pa
           onKeyDown={handleKeyDown}
           min="1"
           max={totalPages}
-          className="w-8 h-8 p-0 text-center text-sm [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]"
+          className="w-8 h-8 p-0 bg-white text-center text-sm [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]"
         />
       </div>
     </div>
