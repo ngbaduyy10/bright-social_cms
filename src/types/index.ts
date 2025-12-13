@@ -8,3 +8,8 @@ export enum MediaType {
   IMAGE = 'image',
   VIDEO = 'video',
 }
+
+export enum AdminRole {
+  SUPER_ADMIN = "super_admin",
+  ADMIN = "admin",
+}

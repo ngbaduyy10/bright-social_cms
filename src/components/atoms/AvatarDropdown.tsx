@@ -13,6 +13,7 @@ import {
 import { useRouter } from "next/navigation";
 import { Button } from "../ui/button";
 import { useState } from "react";
+import { signOut } from "next-auth/react";
 
 export default function AvatarDropDown() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function AvatarDropDown() {
 
   const handleLogout = async () => {
     setLoading(true);
-    router.push("/login");
+    await signOut();
     setLoading(false);
   }
 

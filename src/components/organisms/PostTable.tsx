@@ -66,7 +66,7 @@ export default function PostTable({ posts }: PostTableProps) {
                   <TableCell className="text-gray-600">@{post.user.username}</TableCell>
                   <TableCell className="text-gray-600">
                     {post.media && post.media.length > 0 ? (
-                      <div className="flex items-center gap-2">
+                      <div className="flex-center gap-2">
                         {post.media
                           .filter(media => media.order === 1)
                           .slice(0, 1)

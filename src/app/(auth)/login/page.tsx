@@ -1,7 +1,13 @@
+import LoginForm from "@/components/organisms/auth/LoginForm";
+import AuthLayout from "@/components/organisms/auth/AuthLayout";
+
 export default function LoginPage() {
   return (
-    <div>
-      <h1>Login</h1>
-    </div>
-  );
+    <AuthLayout type="login">
+      <h1 className="font-bold text-3xl">Sign In</h1>
+      <p className="text-md text-muted-foreground mb-4">Please sign in with your personal info.</p>
+      <LoginForm />
+      <p className="text-sm text-muted-foreground mt-2 cursor-pointer hover:text-primary">Forgot password?</p>
+    </AuthLayout>
+  )
 }

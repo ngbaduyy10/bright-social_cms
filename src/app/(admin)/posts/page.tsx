@@ -44,7 +44,7 @@ export default function PostPage() {
       
       <div className="mt-6 flex flex-col gap-4">
         <SearchInput 
-          className="max-w-md border border-border rounded-md shadow-sm" 
+          className="max-w-sm border border-border rounded-md shadow-sm" 
           classNameInput="bg-white border border-border rounded-md" 
           onSubmit={(keyword) => handleFilter('keyword', keyword)}
         />

@@ -25,12 +25,6 @@ export const sidebarMenuItems = [
     path: "/posts",
     icon: Image,
   },
-  {
-    id: "sponsors",
-    label: "Sponsors",
-    path: "/sponsors",
-    icon: Megaphone,
-  },
 ];
 
 export const userLimit = 10;
