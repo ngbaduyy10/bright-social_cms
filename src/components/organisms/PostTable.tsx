@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+import { useSWRConfig } from "swr";
 import Post from "@/models/post";
 import {
   Table,
@@ -7,21 +11,97 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Eye, Trash2, UserRoundMinus } from "lucide-react";
+import { ArchiveRestore, Eye, Trash2 } from "lucide-react";
 import dayjs from "dayjs";
 import { Checkbox } from "@/components/ui/checkbox";
 import UserAvatar from "../atoms/UserAvatar";
 import DefaultAvatar from "@/static/icons/default_avatar.png";
 import { Button } from "../ui/button";
 import CustomTooltip from "../atoms/CustomTooltip";
+import PostDetailModal from "./PostDetailModal";
+import { activatePost, deactivatePost } from "@/lib/actions/post.action";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface PostTableProps {
   posts: Post[];
 }
 
 export default function PostTable({ posts }: PostTableProps) {
+  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [loadingPosts, setLoadingPosts] = useState<Set<string>>(new Set());
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    postId: string | null;
+    action: "activate" | "deactivate" | null;
+    postContent: string;
+  }>({
+    open: false,
+    postId: null,
+    action: null,
+    postContent: "",
+  });
+  const { mutate } = useSWRConfig();
+
+  const handleViewPost = (post: Post) => {
+    setSelectedPost(post);
+    setIsDialogOpen(true);
+  };
+
+  const handleOpenConfirmDialog = (post: Post, action: "activate" | "deactivate") => {
+    setConfirmDialog({
+      open: true,
+      postId: post.id,
+      action,
+      postContent: post.content || "this post",
+    });
+  };
+
+  const handleConfirmAction = async () => {
+    if (!confirmDialog.postId || !confirmDialog.action) return;
+
+    const postId = confirmDialog.postId;
+    setConfirmDialog({ open: false, postId: null, action: null, postContent: "" });
+
+    if (loadingPosts.has(postId)) return;
+
+    setLoadingPosts((prev) => new Set(prev).add(postId));
+    
+    try {
+      const result = confirmDialog.action === "activate" 
+        ? await activatePost(postId)
+        : await deactivatePost(postId);
+      
+      if (result.success) {
+        mutate((key) => typeof key === "string" && key.startsWith("/api/post"));
+      } else {
+        console.error(`Failed to ${confirmDialog.action} post:`, result.message);
+        alert(result.message || `Failed to ${confirmDialog.action} post`);
+      }
+    } catch (error) {
+      console.error(`Error ${confirmDialog.action}ing post:`, error);
+      alert(`An error occurred while ${confirmDialog.action}ing the post`);
+    } finally {
+      setLoadingPosts((prev) => {
+        const next = new Set(prev);
+        next.delete(postId);
+        return next;
+      });
+    }
+  };
+
   return (
-    <div className="w-full max-w-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+    <>
+      <div className="w-full max-w-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
       <div className="overflow-x-auto main-scrollbar">
         <Table className="min-w-full">
           <TableHeader className="h-12">
@@ -121,20 +201,37 @@ export default function PostTable({ posts }: PostTableProps) {
                   >
                     <div className="flex-center gap-[6px]">
                       <CustomTooltip content="View Details">
-                        <Button variant="outline" className="h-9 w-9 border-none bg-primary text-white hover:bg-primary hover:text-white cursor-pointer">
+                        <Button 
+                          variant="outline" 
+                          className="h-9 w-9 border-none bg-primary text-white hover:bg-primary hover:text-white cursor-pointer"
+                          onClick={() => handleViewPost(post)}
+                        >
                           <Eye className="h-4 w-4" />
                         </Button>
                       </CustomTooltip>
-                      <CustomTooltip content="Inactive">
-                        <Button variant="outline" className="h-9 w-9 border-none bg-red-500 text-white hover:bg-red-600 hover:text-white cursor-pointer">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </CustomTooltip>
-                      <CustomTooltip content="Ban">
-                        <Button variant="outline" className="h-9 w-9 border-none bg-secondary text-primary hover:bg-secondary hover:text-primary cursor-pointer">
-                          <UserRoundMinus className="h-4 w-4" />
-                        </Button>
-                      </CustomTooltip>
+                      {post.is_active ? (
+                        <CustomTooltip content="Inactive">
+                          <Button 
+                            variant="outline" 
+                            className="h-9 w-9 border-none bg-red-500 text-white hover:bg-red-600 hover:text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={() => handleOpenConfirmDialog(post, "deactivate")}
+                            disabled={loadingPosts.has(post.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </CustomTooltip>
+                      ) : (
+                        <CustomTooltip content="Activate">
+                          <Button 
+                            variant="outline" 
+                            className="h-9 w-9 border-none bg-green-500 text-white hover:bg-green-600 hover:text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={() => handleOpenConfirmDialog(post, "activate")}
+                            disabled={loadingPosts.has(post.id)}
+                          >
+                            <ArchiveRestore className="h-4 w-4" />
+                          </Button>
+                        </CustomTooltip>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -144,5 +241,44 @@ export default function PostTable({ posts }: PostTableProps) {
         </Table>
       </div>
     </div>
+
+    <PostDetailModal
+      post={selectedPost}
+      open={isDialogOpen}
+      onOpenChange={setIsDialogOpen}
+    />
+
+    <AlertDialog open={confirmDialog.open} onOpenChange={(open) => {
+      if (!open) {
+        setConfirmDialog({ open: false, postId: null, action: null, postContent: "" });
+      }
+    }}>
+      <AlertDialogContent className="border-none">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {confirmDialog.action === "activate" ? "Activate Post" : "Deactivate Post"}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {confirmDialog.action === "activate" 
+              ? `Are you sure you want to activate this post? This will restore the post's visibility on the platform.`
+              : `Are you sure you want to deactivate this post? This will hide the post from the platform.`
+            }
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="border-border cursor-pointer">Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleConfirmAction}
+            className={confirmDialog.action === "activate" 
+              ? "bg-green-500 hover:bg-green-600 cursor-pointer" 
+              : "bg-red-500 hover:bg-red-600 cursor-pointer"
+            }
+          >
+            {confirmDialog.action === "activate" ? "Activate" : "Deactivate"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

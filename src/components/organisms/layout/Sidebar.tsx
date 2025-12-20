@@ -1,11 +1,13 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { sidebarMenuItems } from "@/utils/constant";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import CommonButton from "@/components/atoms/CommonButton";
 import Logo from "@/components/atoms/Logo";
 import SearchInput from "@/components/molecules/SearchInput";
+import { AdminRole } from "@/types";
 
 interface SidebarProps {
   sidebarOpen: boolean;
@@ -15,6 +17,14 @@ interface SidebarProps {
 export default function Sidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { data: session } = useSession();
+
+  const filteredMenuItems = sidebarMenuItems.filter((item) => {
+    if (item.id === "admins") {
+      return session?.user?.role === AdminRole.SUPER_ADMIN;
+    }
+    return true;
+  });
 
   return (
     <>
@@ -33,7 +43,7 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
             <div className="flex flex-col items-start gap-1 p-3">
               <SearchInput className="w-full mb-2" classNameInput="h-11" />
 
-              {sidebarMenuItems.map((item) => {
+              {filteredMenuItems.map((item) => {
                 const IconComponent = item.icon;
                 const isActive = pathname === item.path;
                 
@@ -68,7 +78,7 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
         <div className="flex flex-col items-start gap-1 p-3">
           <SearchInput className="w-full mb-2" classNameInput="h-11" />
 
-          {sidebarMenuItems.map((item) => {
+          {filteredMenuItems.map((item) => {
             const IconComponent = item.icon;
             const isActive = pathname === item.path;
             

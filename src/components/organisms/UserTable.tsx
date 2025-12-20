@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+import { useSWRConfig } from "swr";
 import User from "@/models/user";
 import {
   Table,
@@ -8,21 +12,97 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Eye, UserRoundMinus } from "lucide-react";
+import { Eye, UserRoundMinus, UserRoundPlus } from "lucide-react";
 import dayjs from "dayjs";
 import { Checkbox } from "@/components/ui/checkbox";
 import UserAvatar from "../atoms/UserAvatar";
 import DefaultAvatar from "@/static/icons/default_avatar.png";
 import { Button } from "../ui/button";
 import CustomTooltip from "../atoms/CustomTooltip";
+import UserDetailModal from "./UserDetailModal";
+import { activateUser, deactivateUser } from "@/lib/actions/user.action";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface UserTableProps {
   users: User[];
 }
 
 export default function UserTable({ users }: UserTableProps) {
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [loadingUsers, setLoadingUsers] = useState<Set<string>>(new Set());
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    userId: string | null;
+    action: "activate" | "deactivate" | null;
+    userName: string;
+  }>({
+    open: false,
+    userId: null,
+    action: null,
+    userName: "",
+  });
+  const { mutate } = useSWRConfig();
+
+  const handleViewUser = (user: User) => {
+    setSelectedUser(user);
+    setIsDialogOpen(true);
+  };
+
+  const handleOpenConfirmDialog = (user: User, action: "activate" | "deactivate") => {
+    setConfirmDialog({
+      open: true,
+      userId: user.id,
+      action,
+      userName: `${user.first_name} ${user.last_name}`,
+    });
+  };
+
+  const handleConfirmAction = async () => {
+    if (!confirmDialog.userId || !confirmDialog.action) return;
+
+    const userId = confirmDialog.userId;
+    setConfirmDialog({ open: false, userId: null, action: null, userName: "" });
+
+    if (loadingUsers.has(userId)) return;
+
+    setLoadingUsers((prev) => new Set(prev).add(userId));
+    
+    try {
+      const result = confirmDialog.action === "activate" 
+        ? await activateUser(userId)
+        : await deactivateUser(userId);
+      
+      if (result.success) {
+        mutate((key) => typeof key === "string" && key.startsWith("/api/user"));
+      } else {
+        console.error(`Failed to ${confirmDialog.action} user:`, result.message);
+        alert(result.message || `Failed to ${confirmDialog.action} user`);
+      }
+    } catch (error) {
+      console.error(`Error ${confirmDialog.action}ing user:`, error);
+      alert(`An error occurred while ${confirmDialog.action}ing the user`);
+    } finally {
+      setLoadingUsers((prev) => {
+        const next = new Set(prev);
+        next.delete(userId);
+        return next;
+      });
+    }
+  };
+
   return (
-    <div className="w-full max-w-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+    <>
+      <div className="w-full max-w-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
       <div className="overflow-x-auto main-scrollbar">
         <Table className="min-w-full">
           <TableHeader className="h-12">
@@ -103,15 +183,37 @@ export default function UserTable({ users }: UserTableProps) {
                   >
                     <div className="flex-center gap-[6px]">
                       <CustomTooltip content="View Details">
-                        <Button variant="outline" className="h-9 w-9 border-none bg-primary text-white hover:bg-primary hover:text-white cursor-pointer">
+                        <Button 
+                          variant="outline" 
+                          className="h-9 w-9 border-none bg-primary text-white hover:bg-primary hover:text-white cursor-pointer"
+                          onClick={() => handleViewUser(user)}
+                        >
                           <Eye className="h-4 w-4" />
                         </Button>
                       </CustomTooltip>
-                      <CustomTooltip content="Ban">
-                        <Button variant="outline" className="h-9 w-9 border-none bg-secondary text-primary hover:bg-secondary hover:text-primary cursor-pointer">
-                          <UserRoundMinus className="h-4 w-4" />
-                        </Button>
-                      </CustomTooltip>
+                      {user.is_active ? (
+                        <CustomTooltip content="Ban">
+                          <Button 
+                            variant="outline" 
+                            className="h-9 w-9 border-none bg-secondary text-primary hover:bg-secondary hover:text-primary cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={() => handleOpenConfirmDialog(user, "deactivate")}
+                            disabled={loadingUsers.has(user.id)}
+                          >
+                            <UserRoundMinus className="h-4 w-4" />
+                          </Button>
+                        </CustomTooltip>
+                      ) : (
+                        <CustomTooltip content="Activate">
+                          <Button 
+                            variant="outline" 
+                            className="h-9 w-9 border-none bg-green-500 text-white hover:bg-green-600 hover:text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={() => handleOpenConfirmDialog(user, "activate")}
+                            disabled={loadingUsers.has(user.id)}
+                          >
+                            <UserRoundPlus className="h-4 w-4" />
+                          </Button>
+                        </CustomTooltip>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -121,5 +223,44 @@ export default function UserTable({ users }: UserTableProps) {
         </Table>
       </div>
     </div>
+
+    <UserDetailModal
+      user={selectedUser}
+      open={isDialogOpen}
+      onOpenChange={setIsDialogOpen}
+    />
+
+    <AlertDialog open={confirmDialog.open} onOpenChange={(open) => {
+      if (!open) {
+        setConfirmDialog({ open: false, userId: null, action: null, userName: "" });
+      }
+    }}>
+      <AlertDialogContent className="border-none">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {confirmDialog.action === "activate" ? "Activate User" : "Deactivate User"}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {confirmDialog.action === "activate" 
+              ? `Are you sure you want to activate ${confirmDialog.userName}? This will restore their access to the platform.`
+              : `Are you sure you want to deactivate ${confirmDialog.userName}? This will ban their access to the platform.`
+            }
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="border-border cursor-pointer">Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleConfirmAction}
+            className={confirmDialog.action === "activate" 
+              ? "bg-green-500 hover:bg-green-600 cursor-pointer" 
+              : "bg-red-500 hover:bg-red-600 cursor-pointer"
+            }
+          >
+            {confirmDialog.action === "activate" ? "Activate" : "Deactivate"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

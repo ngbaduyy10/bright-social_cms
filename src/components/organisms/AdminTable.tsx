@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+import { useSWRConfig } from "swr";
 import Admin from "@/models/admin";
 import {
   Table,
@@ -8,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Eye, UserRoundMinus } from "lucide-react";
+import { Eye, UserRoundMinus, UserRoundPlus } from "lucide-react";
 import dayjs from "dayjs";
 import { Checkbox } from "@/components/ui/checkbox";
 import UserAvatar from "../atoms/UserAvatar";
@@ -16,12 +20,39 @@ import DefaultAvatar from "@/static/icons/default_avatar.png";
 import { Button } from "../ui/button";
 import CustomTooltip from "../atoms/CustomTooltip";
 import { AdminRole } from "@/types";
+import AdminDetailModal from "./AdminDetailModal";
+import { activateAdmin, deactivateAdmin } from "@/lib/actions/admin.action";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface AdminTableProps {
   admins: Admin[];
 }
 
 export default function AdminTable({ admins }: AdminTableProps) {
+  const [selectedAdmin, setSelectedAdmin] = useState<Admin | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [loadingAdmins, setLoadingAdmins] = useState<Set<string>>(new Set());
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    adminId: string | null;
+    action: "activate" | "deactivate" | null;
+    adminName: string;
+  }>({
+    open: false,
+    adminId: null,
+    action: null,
+    adminName: "",
+  });
+  const { mutate } = useSWRConfig();
   const getRoleBadgeVariant = (role: AdminRole) => {
     return role === AdminRole.SUPER_ADMIN 
       ? "default" 
@@ -38,7 +69,55 @@ export default function AdminTable({ admins }: AdminTableProps) {
     return role === AdminRole.SUPER_ADMIN ? "Super Admin" : "Admin";
   };
 
+  const handleViewAdmin = (admin: Admin) => {
+    setSelectedAdmin(admin);
+    setIsDialogOpen(true);
+  };
+
+  const handleOpenConfirmDialog = (admin: Admin, action: "activate" | "deactivate") => {
+    setConfirmDialog({
+      open: true,
+      adminId: admin.id,
+      action,
+      adminName: `${admin.first_name} ${admin.last_name}`,
+    });
+  };
+
+  const handleConfirmAction = async () => {
+    if (!confirmDialog.adminId || !confirmDialog.action) return;
+
+    const adminId = confirmDialog.adminId;
+    setConfirmDialog({ open: false, adminId: null, action: null, adminName: "" });
+
+    if (loadingAdmins.has(adminId)) return;
+
+    setLoadingAdmins((prev) => new Set(prev).add(adminId));
+    
+    try {
+      const result = confirmDialog.action === "activate" 
+        ? await activateAdmin(adminId)
+        : await deactivateAdmin(adminId);
+      
+      if (result.success) {
+        mutate((key) => typeof key === "string" && key.startsWith("/api/admin"));
+      } else {
+        console.error(`Failed to ${confirmDialog.action} admin:`, result.message);
+        alert(result.message || `Failed to ${confirmDialog.action} admin`);
+      }
+    } catch (error) {
+      console.error(`Error ${confirmDialog.action}ing admin:`, error);
+      alert(`An error occurred while ${confirmDialog.action}ing the admin`);
+    } finally {
+      setLoadingAdmins((prev) => {
+        const next = new Set(prev);
+        next.delete(adminId);
+        return next;
+      });
+    }
+  };
+
   return (
+    <>
     <div className="w-full max-w-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
       <div className="overflow-x-auto main-scrollbar">
         <Table className="min-w-full">
@@ -116,15 +195,37 @@ export default function AdminTable({ admins }: AdminTableProps) {
                   >
                     <div className="flex-center gap-[6px]">
                       <CustomTooltip content="View Details">
-                        <Button variant="outline" className="h-9 w-9 border-none bg-primary text-white hover:bg-primary hover:text-white cursor-pointer">
+                        <Button 
+                          variant="outline" 
+                          className="h-9 w-9 border-none bg-primary text-white hover:bg-primary hover:text-white cursor-pointer"
+                          onClick={() => handleViewAdmin(admin)}
+                        >
                           <Eye className="h-4 w-4" />
                         </Button>
                       </CustomTooltip>
-                      <CustomTooltip content="Ban">
-                        <Button variant="outline" className="h-9 w-9 border-none bg-secondary text-primary hover:bg-secondary hover:text-primary cursor-pointer">
-                          <UserRoundMinus className="h-4 w-4" />
-                        </Button>
-                      </CustomTooltip>
+                      {admin.is_active ? (
+                        <CustomTooltip content="Ban">
+                          <Button 
+                            variant="outline" 
+                            className="h-9 w-9 border-none bg-secondary text-primary hover:bg-secondary hover:text-primary cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={() => handleOpenConfirmDialog(admin, "deactivate")}
+                            disabled={loadingAdmins.has(admin.id)}
+                          >
+                            <UserRoundMinus className="h-4 w-4" />
+                          </Button>
+                        </CustomTooltip>
+                      ) : (
+                        <CustomTooltip content="Activate">
+                          <Button 
+                            variant="outline" 
+                            className="h-9 w-9 border-none bg-green-500 text-white hover:bg-green-600 hover:text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={() => handleOpenConfirmDialog(admin, "activate")}
+                            disabled={loadingAdmins.has(admin.id)}
+                          >
+                            <UserRoundPlus className="h-4 w-4" />
+                          </Button>
+                        </CustomTooltip>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -134,6 +235,45 @@ export default function AdminTable({ admins }: AdminTableProps) {
         </Table>
       </div>
     </div>
+
+    <AdminDetailModal
+      admin={selectedAdmin}
+      open={isDialogOpen}
+      onOpenChange={setIsDialogOpen}
+    />
+
+    <AlertDialog open={confirmDialog.open} onOpenChange={(open) => {
+      if (!open) {
+        setConfirmDialog({ open: false, adminId: null, action: null, adminName: "" });
+      }
+    }}>
+      <AlertDialogContent className="border-none">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {confirmDialog.action === "activate" ? "Activate Admin" : "Deactivate Admin"}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {confirmDialog.action === "activate" 
+              ? `Are you sure you want to activate ${confirmDialog.adminName}? This will restore their access to the platform.`
+              : `Are you sure you want to deactivate ${confirmDialog.adminName}? This will ban their access to the platform.`
+            }
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="border-border cursor-pointer">Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleConfirmAction}
+            className={confirmDialog.action === "activate" 
+              ? "bg-green-500 hover:bg-green-600 cursor-pointer" 
+              : "bg-red-500 hover:bg-red-600 cursor-pointer"
+            }
+          >
+            {confirmDialog.action === "activate" ? "Activate" : "Deactivate"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
 

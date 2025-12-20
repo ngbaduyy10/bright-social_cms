@@ -4,7 +4,7 @@ export default function DashboardPage() {
       <h1 className="text-3xl font-bold">Welcome Back, Duy Nguyen!</h1>
       <p className="text-muted-foreground">Welcome to the dashboard. Here you can view your analytics and your statistics.</p>
 
-      <div className="space-y-4 mt-7">
+      {/* <div className="space-y-4 mt-7">
         <div className="grid grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="bg-white rounded-lg p-4 shadow-sm h-36">
@@ -38,7 +38,7 @@ export default function DashboardPage() {
             <div className="h-90 w-full rounded-lg bg-white shadow-sm"></div>
           </div>
         </div>
-      </div>
+      </div> */}
     </>
   );
 }
